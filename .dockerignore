@@ -1,0 +1,9 @@
+.venv
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+*.zip
+.DS_Store
+OneDrive_2026-04-07
+OneDrive_2026-04-07.zip

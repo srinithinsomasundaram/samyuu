@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CKD Prediction System</title>
+    <link rel="stylesheet" href="../static/style.css">
+</head>
+
+<body>
+    <!-- Landing Page -->
+    <div id="landing-page" class="page active">
+        <div class="container">
+            <h1>CKD Prediction System</h1>
+            <p class="subtitle">Predicting Today to Protect Tomorrow</p>
+            <div class="button-group">
+                <button onclick="showLogin('patient')" class="btn-primary">Patient Login</button>
+                <button onclick="showLogin('doctor')" class="btn-primary">Doctor Login</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Login Page -->
+    <div id="login-page" class="page">
+        <div class="container">
+            <h2 id="login-title">Login</h2>
+            <form id="login-form">
+                <input type="hidden" id="user-type" name="user_type">
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" name="username" required>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" name="password" required>
+                </div>
+                <button type="submit" class="btn-primary">Login</button>
+                <button type="button" onclick="showSignup()" class="btn-secondary">Create Account</button>
+                <button type="button" onclick="showLanding()" class="btn-secondary">Back</button>
+            </form>
+            <div id="login-error" class="error-message"></div>
+        </div>
+    </div>
+
+    <!-- Signup Page -->
+    <div id="signup-page" class="page">
+        <div class="container">
+            <h2 id="signup-title">Create Account</h2>
+            <form id="signup-form">
+                <input type="hidden" id="signup-user-type" name="user_type">
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" name="full_name" required>
+                </div>
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" name="username" required>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" name="password" minlength="6" required>
+                </div>
+                <div id="patient-fields" style="display: none;">
+                    <div class="form-group">
+                        <label>Age</label>
+                        <input type="number" name="age" min="1" max="120">
+                    </div>
+                </div>
+                <div id="doctor-fields" style="display: none;">
+                    <div class="form-group">
+                        <label>Specialization</label>
+                        <input type="text" name="specialization" placeholder="e.g., Nephrology">
+                    </div>
+                </div>
+                <button type="submit" class="btn-primary">Register</button>
+                <button type="button" onclick="showLogin(currentSignupType)" class="btn-secondary">Back to
+                    Login</button>
+            </form>
+            <div id="signup-error" class="error-message"></div>
+            <div id="signup-success" class="success-message"></div>
+        </div>
+    </div>
+
+    <!-- Patient Dashboard -->
+    <div id="patient-dashboard" class="page">
+        <div class="header">
+            <h2>Patient Dashboard</h2>
+            <div class="user-info">
+                <span id="patient-name"></span>
+                <button onclick="logout()" class="btn-secondary">Logout</button>
+            </div>
+        </div>
+        <div class="container">
+            <div class="dashboard-grid">
+                <div class="card">
+                    <h3>New Assessment</h3>
+                    <form id="patient-predict-form">
+                        <input type="hidden" id="patient-id" name="patient_id">
+                        <div class="form-group">
+                            <label>Age (years)</label>
+                            <input type="number" step="0.01" name="age" placeholder="e.g., 45.50" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Serum Creatinine (mg/dL)</label>
+                            <input type="number" step="0.01" name="sc" placeholder="e.g., 2.85" required>
+                            <span class="hint">Normal: 0.6-1.2</span>
+                        </div>
+                        <div class="form-group">
+                            <label>Albumin (0-5 scale)</label>
+                            <input type="number" step="0.01" name="al" placeholder="e.g., 1.50" required>
+                            <span class="hint">Normal: 0-1</span>
+                        </div>
+                        <div class="form-group">
+                            <label>Hemoglobin (g/dL)</label>
+                            <input type="number" step="0.01" name="hemo" placeholder="e.g., 12.35" required>
+                            <span class="hint">Normal: 12-16</span>
+                        </div>
+                        <div class="form-group">
+                            <label>Blood Pressure (mmHg)</label>
+                            <input type="number" step="0.01" name="bp" placeholder="e.g., 135.50" required>
+                            <span class="hint">Normal: &lt;120</span>
+                        </div>
+                        <button type="submit" class="btn-primary">Submit</button>
+                    </form>
+                    <div id="patient-success-box" class="success-message" style="display: none;"></div>
+                </div>
+                <div class="card">
+                    <h3>Your Submissions</h3>
+                    <div id="patient-submissions">
+                        <!-- New submissions will be prepended here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Doctor Dashboard -->
+    <div id="doctor-dashboard" class="page">
+        <div class="header">
+            <h2>Doctor Dashboard</h2>
+            <div class="user-info">
+                <span id="doctor-name"></span>
+                <button onclick="logout()" class="btn-secondary">Logout</button>
+            </div>
+        </div>
+        <div class="container">
+            <div class="button-group">
+                <button onclick="showDoctorView('predictions')" class="btn-primary">View All Predictions</button>
+                <button onclick="showDoctorView('patients')" class="btn-primary">View Patient Data</button>
+                <button onclick="showDoctorView('predict')" class="btn-primary">New CKD Prediction</button>
+            </div>
+
+            <!-- View All Predictions -->
+            <div id="doctor-predictions-view" class="doctor-view">
+                <div class="card">
+                    <h3>All Patient Predictions</h3>
+                    <div id="all-predictions"></div>
+                </div>
+            </div>
+
+            <!-- View Patient Data -->
+            <div id="doctor-patients-view" class="doctor-view" style="display: none;">
+                <div class="card">
+                    <h3>Search Patient Data</h3>
+                    <div class="search-container">
+                        <input type="text" id="patient-search" placeholder="Search by name or patient ID..."
+                            class="search-input">
+                        <button onclick="searchPatients()" class="btn-primary">Search</button>
+                    </div>
+                    <div id="patient-search-results"></div>
+                </div>
+            </div>
+
+            <!-- New Prediction (doctor) - split view like patient page -->
+            <div id="doctor-predict-view" class="doctor-view" style="display: none;">
+                <div class="dashboard-grid">
+                    <div class="card">
+                        <h3>New CKD Prediction</h3>
+                        <form id="doctor-predict-form">
+                            <div class="form-group">
+                                <label>Patient ID</label>
+                                <input type="text" name="patient_id" placeholder="e.g., PAT001" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Age (years)</label>
+                                <input type="number" step="0.01" name="age" placeholder="e.g., 45.50" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Serum Creatinine (mg/dL)</label>
+                                <input type="number" step="0.01" name="sc" placeholder="e.g., 2.85" required>
+                                <span class="hint">Normal: 0.6-1.2</span>
+                            </div>
+                            <div class="form-group">
+                                <label>Albumin (0-5 scale)</label>
+                                <input type="number" step="0.01" name="al" placeholder="e.g., 1.50" required>
+                                <span class="hint">Normal: 0-1</span>
+                            </div>
+                            <div class="form-group">
+                                <label>Hemoglobin (g/dL)</label>
+                                <input type="number" step="0.01" name="hemo" placeholder="e.g., 12.35" required>
+                                <span class="hint">Normal: 12-16</span>
+                            </div>
+                            <div class="form-group">
+                                <label>Blood Pressure (mmHg)</label>
+                                <input type="number" step="0.01" name="bp" placeholder="e.g., 135.50" required>
+                                <span class="hint">Normal: &lt;120</span>
+                            </div>
+                            <button type="submit" class="btn-primary">Calculate Risk</button>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <h3>Prediction & Results</h3>
+                        <div id="doctor-result"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = null;
+        let currentSignupType = 'patient';
+
+        function showLanding() {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById('landing-page').classList.add('active');
+        }
+
+        function showLogin(userType) {
+            // Clear and reset the login form when showing the page so old values aren't left in the inputs
+            const loginForm = document.getElementById('login-form');
+            if (loginForm) loginForm.reset();
+
+            currentSignupType = userType;
+            if (userType) document.getElementById('user-type').value = userType;
+            document.getElementById('login-title').textContent = userType === 'patient' ? 'Patient Login' : 'Doctor Login';
+            document.getElementById('login-error').textContent = '';
+            // If a username was previously saved, set it as a placeholder but do not place it as value
+            const saved = localStorage.getItem('savedUsername');
+            const usernameInput = document.querySelector('#login-form input[name="username"]');
+            if (usernameInput) {
+                usernameInput.placeholder = saved ? `Saved username: ${saved}` : 'Username';
+            }
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById('login-page').classList.add('active');
+        }
+
+        function showSignup(userType) {
+            // Reset the signup form so previous values don't linger in the inputs
+            const signupForm = document.getElementById('signup-form');
+            if (signupForm) signupForm.reset();
+
+            // Determine user type (optional parameter, fallback to hidden field or 'patient')
+            const resolvedType = userType || document.getElementById('user-type').value || 'patient';
+            currentSignupType = resolvedType;
+            document.getElementById('signup-user-type').value = resolvedType;
+            document.getElementById('signup-title').textContent = resolvedType === 'patient' ? 'Patient Registration' : 'Doctor Registration';
+
+            if (resolvedType === 'patient') {
+                document.getElementById('patient-fields').style.display = 'block';
+                document.getElementById('doctor-fields').style.display = 'none';
+            } else {
+                document.getElementById('patient-fields').style.display = 'none';
+                document.getElementById('doctor-fields').style.display = 'block';
+            }
+
+            document.getElementById('signup-error').textContent = '';
+            document.getElementById('signup-success').textContent = '';
+            // show saved username as placeholder for convenience
+            const saved = localStorage.getItem('savedUsername');
+            const signupUsernameInput = document.querySelector('#signup-form input[name="username"]');
+            if (signupUsernameInput) signupUsernameInput.placeholder = saved ? `Saved username: ${saved}` : 'Username';
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById('signup-page').classList.add('active');
+        }
+
+        function logout() {
+            currentUser = null;
+            showLanding();
+        }
+
+        // Signup form
+        document.getElementById('signup-form').onsubmit = async function (e) {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+
+            try {
+                const response = await fetch('/api/register', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    // Save username (but not password) locally for convenience
+                    const username = formData.get('username');
+                    if (username) localStorage.setItem('savedUsername', username);
+
+                    document.getElementById('signup-success').textContent = result.message + ' Your ID: ' + result.user_id;
+                    document.getElementById('signup-error').textContent = '';
+
+                    // Reset the form inputs so fields appear blank when returning
+                    e.target.reset();
+
+                    setTimeout(() => {
+                        showLogin(currentSignupType);
+                    }, 1200);
+                } else {
+                    document.getElementById('signup-error').textContent = result.message;
+                    document.getElementById('signup-success').textContent = '';
+                }
+            } catch (error) {
+                document.getElementById('signup-error').textContent = 'Registration failed. Please try again.';
+            }
+        };
+
+        // Login form
+        document.getElementById('login-form').onsubmit = async function (e) {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+
+            try {
+                const response = await fetch('/api/login', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    currentUser = result;
+                    if (result.user_type === 'patient') {
+                        showPatientDashboard();
+                    } else {
+                        showDoctorDashboard();
+                    }
+                } else {
+                    document.getElementById('login-error').textContent = result.message;
+                }
+            } catch (error) {
+                document.getElementById('login-error').textContent = 'Login failed. Please try again.';
+            }
+        };
+
+        // Patient dashboard
+        function showPatientDashboard() {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById('patient-dashboard').classList.add('active');
+            document.getElementById('patient-name').textContent = currentUser.user_info.name;
+            document.getElementById('patient-id').value = currentUser.user_info.id;
+        }
+
+        document.getElementById('patient-predict-form').onsubmit = async function (e) {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+
+            // Debug hint: helps determine which handler ran in the browser console
+            console.log('Patient form submitted — sending to /api/submit-data');
+
+            try {
+                // Submit patient data (do NOT trigger prediction from the patient side)
+                const response = await fetch('/api/submit-data', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                // Build a submission card and prepend it to the submissions list
+                const submissions = document.getElementById('patient-submissions');
+                const now = new Date();
+                const ts = now.toLocaleString();
+                const submissionHTML = `
+                    <div class="submission-entry" style="background:#242424;color:#f5f5f5;border-radius:10px;padding:18px;margin-bottom:14px;">
+                        <div style="font-weight:700;margin-bottom:8px;">Submission on ${ts}</div>
+                        <div style="margin-bottom:6px;"><strong>Age:</strong> ${formData.get('age')} years</div>
+                        <div style="margin-bottom:6px;"><strong>Serum Creatinine:</strong> ${formData.get('sc')} mg/dL</div>
+                        <div style="margin-bottom:6px;"><strong>Albumin:</strong> ${formData.get('al')}</div>
+                        <div style="margin-bottom:6px;"><strong>Hemoglobin:</strong> ${formData.get('hemo')} g/dL</div>
+                        <div style="margin-bottom:10px;"><strong>Blood Pressure:</strong> ${formData.get('bp')} mmHg</div>
+                        <div><span style="display:inline-block;background:#c75b3a;color:#fff;padding:6px 10px;border-radius:6px;font-size:0.85em;">Pending Review</span></div>
+                    </div>
+                `;
+                if (submissions) submissions.insertAdjacentHTML('afterbegin', submissionHTML);
+
+                // Optionally show the compact success box briefly
+                const successBox = document.getElementById('patient-success-box');
+                if (successBox) {
+                    successBox.innerHTML = '<div class="success-title">Submitted</div>';
+                    successBox.style.display = 'block';
+                    setTimeout(() => { successBox.style.display = 'none'; }, 2500);
+                }
+
+                // Do not show prediction on patient page; predictions are for doctors only
+                e.target.reset(); // Clear the form
+            } catch (error) {
+                // Log the error; do not show a browser alert or an inline error box
+                console.error('Submission failed', error);
+            }
+        };
+
+        // Patient predictions are not shown on patient dashboard by design.
+
+        // Doctor dashboard
+        function showDoctorDashboard() {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById('doctor-dashboard').classList.add('active');
+            document.getElementById('doctor-name').textContent = currentUser.user_info.name;
+            showDoctorView('predictions');
+        }
+
+        function showDoctorView(view) {
+            document.querySelectorAll('.doctor-view').forEach(v => v.style.display = 'none');
+
+            if (view === 'predictions') {
+                document.getElementById('doctor-predictions-view').style.display = 'block';
+                loadAllPredictions();
+            } else if (view === 'patients') {
+                document.getElementById('doctor-patients-view').style.display = 'block';
+                searchPatients();
+            } else if (view === 'predict') {
+                document.getElementById('doctor-predict-view').style.display = 'block';
+            }
+        }
+
+        // Doctor prediction form submission
+        document.getElementById('doctor-predict-form').onsubmit = async function (e) {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+
+            try {
+                const response = await fetch('/api/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+                displayDoctorResult(result);
+
+                // Prepend a compact prediction card to recent predictions on the right
+                const doctorList = document.getElementById('doctor-submissions');
+                const now = new Date();
+                const ts = now.toLocaleString();
+                const isCKD = result.result.includes('CKD Risk');
+                const colorClass = isCKD ? 'prediction-result red' : 'prediction-result green';
+                const smallCard = `
+                    <div style="margin-bottom:12px;">
+                        <div style="font-weight:700;margin-bottom:6px;">${ts}</div>
+                        <div class="${colorClass}" style="padding:12px;border-radius:8px;">
+                            <div style="font-weight:700;margin-bottom:6px;">${result.result}</div>
+                            <div>Confidence: ${result.confidence}%</div>
+                            <div style="margin-top:6px;">Risk Level: <strong>${result.risk_level}</strong></div>
+                        </div>
+                    </div>
+                `;
+                if (doctorList) doctorList.insertAdjacentHTML('afterbegin', smallCard);
+
+                if (typeof loadAllPredictions === 'function') loadAllPredictions();
+            } catch (error) {
+                // Display inline error in the doctor result area instead of alert
+                const doctorResult = document.getElementById('doctor-result');
+                if (doctorResult) {
+                    doctorResult.innerHTML = '<div class="error-message">Prediction failed. Please try again.</div>';
+                    doctorResult.scrollIntoView({ behavior: 'smooth' });
+                } else {
+                    console.error('Prediction failed', error);
+                }
+            }
+        };
+
+        function displayDoctorResult(result) {
+            // Check if the result contains "No CKD Risk" explicitly
+            const isNoCKDRisk = result.result === "No CKD Risk";
+            const resultClass = isNoCKDRisk ? 'prediction-result no-ckd' : 'prediction-result ckd-risk';
+            const html = `
+                <div class="${resultClass}">
+                    <div class="result-heading">${result.result}</div>
+                    <div class="result-details">
+                        <div>Confidence: ${result.confidence}%</div>
+                        <div class="risk-level">Risk Level: ${result.risk_level}</div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('doctor-result').innerHTML = html;
+        }
+
+        async function loadAllPredictions() {
+            try {
+                const response = await fetch('/api/all-predictions');
+                const data = await response.json();
+
+                if (data.predictions.length === 0) {
+                    document.getElementById('all-predictions').innerHTML = '<p>No predictions yet.</p>';
+                    return;
+                }
+
+                let html = '<table><tr><th>Patient ID</th><th>Date</th><th>Age</th><th>SC</th><th>AL</th><th>Hemo</th><th>BP</th><th>Result</th><th>Confidence</th><th>Risk</th></tr>';
+                data.predictions.reverse().forEach(p => {
+                    html += `<tr>
+                        <td>${p.patient_id}</td>
+                        <td>${new Date(p.timestamp).toLocaleString()}</td>
+                        <td>${p.inputs.age.toFixed(2)}</td>
+                        <td>${p.inputs.sc.toFixed(2)}</td>
+                        <td>${p.inputs.al.toFixed(2)}</td>
+                        <td>${p.inputs.hemo.toFixed(2)}</td>
+                        <td>${p.inputs.bp.toFixed(2)}</td>
+                        <td>${p.prediction.result}</td>
+                        <td>${p.prediction.confidence}%</td>
+                        <td>${p.prediction.risk_level}</td>
+                    </tr>`;
+                });
+                html += '</table>';
+                document.getElementById('all-predictions').innerHTML = html;
+            } catch (error) {
+                console.error('Failed to load predictions');
+            }
+        }
+
+        async function searchPatients() {
+            const queryInput = document.getElementById('patient-search');
+            const resultsEl = document.getElementById('patient-search-results');
+            const query = queryInput ? queryInput.value : '';
+
+            const formatNum = (value, decimals = 2) => {
+                const n = Number(value);
+                return Number.isFinite(n) ? n.toFixed(decimals) : (value ?? '');
+            };
+
+            try {
+                const response = await fetch(`/api/search-patients?query=${encodeURIComponent(query)}`);
+                if (!response.ok) {
+                    if (resultsEl) resultsEl.innerHTML = '<p>Search failed. Please try again.</p>';
+                    return;
+                }
+
+                const data = await response.json();
+
+                if (!data.success) {
+                    if (resultsEl) resultsEl.innerHTML = `<p>${data.message || 'Search failed.'}</p>`;
+                    return;
+                }
+
+                if (!Array.isArray(data.patients) || data.patients.length === 0) {
+                    if (resultsEl) resultsEl.innerHTML = '<p>No patients found.</p>';
+                    return;
+                }
+
+                let html = '<table><tr><th>Patient Name</th><th>Patient ID</th><th>Age</th><th>SC</th><th>AL</th><th>Hemo</th><th>BP</th><th>Class</th></tr>';
+                data.patients.forEach(p => {
+                    html += `<tr>
+                        <td>${p['patient name'] ?? ''}</td>
+                        <td>${p['patient id'] ?? ''}</td>
+                        <td>${formatNum(p.age, 0)}</td>
+                        <td>${formatNum(p.sc, 2)}</td>
+                        <td>${formatNum(p.al, 2)}</td>
+                        <td>${formatNum(p.hemo, 2)}</td>
+                        <td>${formatNum(p.bp, 0)}</td>
+                        <td>${p.class ?? ''}</td>
+                    </tr>`;
+                });
+                html += '</table>';
+                if (resultsEl) resultsEl.innerHTML = html;
+            } catch (error) {
+                console.error('Failed to search patients', error);
+                if (resultsEl) resultsEl.innerHTML = '<p>Search failed. Please try again.</p>';
+            }
+        }
+
+        // Allow Enter key to trigger search
+        const patientSearch = document.getElementById('patient-search');
+        if (patientSearch) {
+            patientSearch.addEventListener('keypress', function (e) {
+                if (e.key === 'Enter') {
+                    searchPatients();
+                }
+            });
+        }
+    </script>
+</body>
+
+</html>
